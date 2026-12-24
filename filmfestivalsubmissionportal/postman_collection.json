@@ -1,0 +1,166 @@
+{
+  "info": {
+    "name": "Film Festival Submission Portal",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Create Mira Sen",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('runToken', Date.now().toString());"]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 201 Created', function () { pm.response.to.have.status(201); });",
+              "pm.test('returns profile DTO JSON and saves generated ID', function () {",
+              "  pm.response.to.be.json;",
+              "  const profile = pm.response.json();",
+              "  pm.expect(profile).to.have.property('id');",
+              "  pm.expect(profile).to.include({ name: 'Mira Sen', email: 'mira+' + pm.collectionVariables.get('runToken') + '@example.test' });",
+              "  pm.collectionVariables.set('profileId', profile.id.toString());",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{baseUrl}}/api/profiles",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mira Sen\",\n  \"email\": \"mira+{{runToken}}@example.test\",\n  \"bio\": \"Independent documentary filmmaker\",\n  \"tags\": [\"documentary\"]\n}"
+        }
+      }
+    },
+    {
+      "name": "List Profiles",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 with a JSON array', function () { pm.response.to.have.status(200); pm.response.to.be.json; pm.expect(pm.response.json()).to.be.an('array'); });",
+              "pm.test('includes the profile created in this run', function () { pm.expect(pm.response.json().some(profile => profile.id.toString() === pm.collectionVariables.get('profileId'))).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/profiles"}
+    },
+    {
+      "name": "Search Profiles by Tag",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 with matching profiles', function () { pm.response.to.have.status(200); pm.response.to.be.json; const profiles = pm.response.json(); pm.expect(profiles).to.be.an('array'); pm.expect(profiles.some(profile => profile.id.toString() === pm.collectionVariables.get('profileId'))).to.be.true; pm.expect(profiles.find(profile => profile.id.toString() === pm.collectionVariables.get('profileId')).tags).to.include('documentary'); });"
+            ]
+          }
+        }
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/profiles/search?tag=DoCuMeNtArY"}
+    },
+    {
+      "name": "Patch Mira Bio",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 with patched profile DTO', function () { pm.response.to.have.status(200); pm.response.to.be.json; const profile = pm.response.json(); pm.expect(profile.id.toString()).to.equal(pm.collectionVariables.get('profileId')); pm.expect(profile.bio).to.equal('Award-winning documentary filmmaker'); pm.expect(profile.name).to.equal('Mira Sen'); pm.expect(profile.tags).to.include('documentary'); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{baseUrl}}/api/profiles/{{profileId}}",
+        "body": {"mode": "raw", "raw": "{\n  \"bio\": \"Award-winning documentary filmmaker\"\n}"}
+      }
+    },
+    {
+      "name": "Create Night Market",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 201 Created', function () { pm.response.to.have.status(201); });",
+              "pm.test('returns listing DTO with the generated profile owner', function () { pm.response.to.be.json; const listing = pm.response.json(); pm.expect(listing).to.have.property('id'); pm.expect(listing).to.include({ title: 'Night Market', ownerId: Number(pm.collectionVariables.get('profileId')) }); pm.collectionVariables.set('listingId', listing.id.toString()); });"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{"key": "Content-Type", "value": "application/json"}],
+        "url": "{{baseUrl}}/api/listings",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Night Market\",\n  \"synopsis\": \"Short documentary about an evening market\",\n  \"tags\": [\"short-film\"],\n  \"ownerId\": {{profileId}}\n}"
+        }
+      }
+    },
+    {
+      "name": "Search Listings by Tag",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 with matching listings', function () { pm.response.to.have.status(200); pm.response.to.be.json; const listings = pm.response.json(); pm.expect(listings).to.be.an('array'); pm.expect(listings.some(listing => listing.id.toString() === pm.collectionVariables.get('listingId'))).to.be.true; pm.expect(listings.find(listing => listing.id.toString() === pm.collectionVariables.get('listingId')).tags).to.include('short-film'); });"
+            ]
+          }
+        }
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/listings/search?tag=SHORT-FILM"}
+    },
+    {
+      "name": "List Listings by Owner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 200 with listings for the generated owner ID', function () { pm.response.to.have.status(200); pm.response.to.be.json; const listings = pm.response.json(); pm.expect(listings).to.be.an('array'); pm.expect(listings.some(listing => listing.id.toString() === pm.collectionVariables.get('listingId') && listing.ownerId.toString() === pm.collectionVariables.get('profileId'))).to.be.true; });"
+            ]
+          }
+        }
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/{{profileId}}"}
+    },
+    {
+      "name": "Unknown Owner",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns 404 for an unknown owner', function () { pm.response.to.have.status(404); pm.response.to.be.json; });"
+            ]
+          }
+        }
+      ],
+      "request": {"method": "GET", "url": "{{baseUrl}}/api/listings/by-owner/9223372036854775807"}
+    }
+  ],
+  "variable": [{"key": "baseUrl", "value": "http://localhost:8080"}]
+}
