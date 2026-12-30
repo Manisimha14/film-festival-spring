@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.web.server.ResponseStatusException;
+import edu.sst.filmfestivalsubmissionportal.exception.DuplicateFilmmakerProfileEmailException;
+import edu.sst.filmfestivalsubmissionportal.repository.FilmEntryRepository;
+import edu.sst.filmfestivalsubmissionportal.repository.FilmmakerProfileRepository;
 
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileCreateRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePatchRequest;
@@ -20,6 +23,14 @@ import jakarta.transaction.Transactional;
 
 @SpringBootTest
 class FilmfestivalsubmissionportalApplicationTests {
+
+	@BeforeEach
+	void cleanDatabase(org.springframework.context.ApplicationContext context) {
+		FilmEntryRepository entries = context.getBean(FilmEntryRepository.class);
+		FilmmakerProfileRepository profiles = context.getBean(FilmmakerProfileRepository.class);
+		entries.deleteAll();
+		profiles.deleteAll();
+	}
 
 	@Test
 	void contextLoads() {
@@ -42,9 +53,9 @@ class FilmfestivalsubmissionportalApplicationTests {
 				Set.of("short-film"),
 				mira.id()));
 
-		assertEquals(1, profiles.searchByTag("DOCUMENTARY").size());
-		assertEquals(1, listings.searchByTag("Short-Film").size());
-		assertEquals(nightMarket.id(), listings.findByOwnerId(mira.id()).get(0).id());
+		assertEquals(1, profiles.searchByTag("DOCUMENTARY").content().size());
+		assertEquals(1, listings.searchByTag("Short-Film").content().size());
+		assertEquals(nightMarket.id(), listings.findByOwnerId(mira.id()).content().get(0).id());
 	}
 
 	@Test
@@ -55,7 +66,7 @@ class FilmfestivalsubmissionportalApplicationTests {
 				"Mira Sen", "mira@example.test", "Independent documentary filmmaker",
 				Set.of("documentary")));
 
-		assertThrows(ResponseStatusException.class, () -> profiles.create(
+		assertThrows(DuplicateFilmmakerProfileEmailException.class, () -> profiles.create(
 				new FilmmakerProfileCreateRequest(
 						"Another Mira", "MIRA@EXAMPLE.TEST", "Another bio",
 						Set.of("film"))));

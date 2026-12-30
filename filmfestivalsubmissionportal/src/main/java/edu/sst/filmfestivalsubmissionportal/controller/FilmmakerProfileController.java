@@ -1,8 +1,7 @@
 package edu.sst.filmfestivalsubmissionportal.controller;
 
-import java.util.List;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,13 +14,21 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileCreateRequest;
+import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePageResponse;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfilePatchRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileReplaceRequest;
 import edu.sst.filmfestivalsubmissionportal.dto.FilmmakerProfileResponse;
 import edu.sst.filmfestivalsubmissionportal.service.FilmmakerProfileService;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
 
 @RestController
 @RequestMapping("/api/profiles")
+@Validated
 public class FilmmakerProfileController {
     private final FilmmakerProfileService service;
 
@@ -31,34 +38,39 @@ public class FilmmakerProfileController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public FilmmakerProfileResponse create(@RequestBody FilmmakerProfileCreateRequest request) {
+    public FilmmakerProfileResponse create(@Valid @RequestBody FilmmakerProfileCreateRequest request) {
         return service.create(request);
     }
 
     @GetMapping
-    public List<FilmmakerProfileResponse> findAll() {
-        return service.findAll();
+    public FilmmakerProfilePageResponse findAll(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.findAll(page, size);
     }
 
     @GetMapping("/search")
-    public List<FilmmakerProfileResponse> searchByTag(@RequestParam("tag") String tag) {
-        return service.searchByTag(tag);
+    public FilmmakerProfilePageResponse searchByTag(
+            @RequestParam("tag") @NotBlank @Size(min = 1, max = 40) String tag,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size) {
+        return service.searchByTag(tag, page, size);
     }
 
     @GetMapping("/{id}")
-    public FilmmakerProfileResponse findById(@PathVariable Long id) {
+    public FilmmakerProfileResponse findById(@PathVariable @Positive Long id) {
         return service.findById(id);
     }
 
     @PutMapping("/{id}")
-    public FilmmakerProfileResponse replace(@PathVariable Long id,
-                                            @RequestBody FilmmakerProfileReplaceRequest request) {
+    public FilmmakerProfileResponse replace(@PathVariable @Positive Long id,
+                                            @Valid @RequestBody FilmmakerProfileReplaceRequest request) {
         return service.replace(id, request);
     }
 
     @PatchMapping("/{id}")
-    public FilmmakerProfileResponse patch(@PathVariable Long id,
-                                          @RequestBody FilmmakerProfilePatchRequest request) {
+    public FilmmakerProfileResponse patch(@PathVariable @Positive Long id,
+                                          @Valid @RequestBody FilmmakerProfilePatchRequest request) {
         return service.patch(id, request);
     }
 }

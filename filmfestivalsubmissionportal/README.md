@@ -4,7 +4,7 @@ Spring Boot REST API for managing filmmaker profiles and the film entries they o
 
 - **Application:** Film Festival Submission Portal
 - **Base package:** `edu.sst.filmfestivalsubmissionportal`
-- **Current entry point:** `FilmfestivalsubmissionportalApplication`
+- **Current entry point:** `FilmFestivalSubmissionPortalApplication`
 - **Stack:** Java 25, Spring Boot 4.2.1, Spring MVC, Spring Data JPA, Hibernate, H2 (default), PostgreSQL (optional)
 
 ---
@@ -67,7 +67,7 @@ The API listens at `http://localhost:8080`.
 
 | Package | Classes |
 |---|---|
-| `edu.sst.filmfestivalsubmissionportal` | `FilmfestivalsubmissionportalApplication` |
+| `edu.sst.filmfestivalsubmissionportal` | `FilmFestivalSubmissionPortalApplication` |
 | `edu.sst.filmfestivalsubmissionportal.entity` | `FilmmakerProfile`, `FilmEntry` |
 | `edu.sst.filmfestivalsubmissionportal.repository` | `FilmmakerProfileRepository`, `FilmEntryRepository` |
 | `edu.sst.filmfestivalsubmissionportal.dto` | Profile and entry create, replace, patch, and response DTOs |
@@ -84,10 +84,10 @@ The API listens at `http://localhost:8080`.
 
 - **`FilmmakerProfileRepository`**
   - `findByEmailIgnoreCase(String email)` checks for a matching contact email without regard to case.
-  - `findDistinctByTag(String tag)` uses a bound JPQL parameter and matches complete tag values case-insensitively.
+  - `findDistinctByTag(String tag, Pageable pageable)` returns a distinct paginated tag match.
 - **`FilmEntryRepository`**
-  - `findDistinctByTag(String tag)` uses a bound JPQL parameter and matches complete tag values case-insensitively.
-  - `findByOwner_Id(Long ownerId)` returns entries for the specified profile.
+  - `findDistinctByTag(String tag, Pageable pageable)` returns a distinct paginated tag match.
+  - `findByOwner_Id(Long ownerId, Pageable pageable)` returns paginated entries for the specified profile.
 
 ---
 
@@ -108,7 +108,7 @@ Request and response DTOs live in `edu.sst.filmfestivalsubmissionportal.dto`. Co
 - Emails are trimmed and checked case-insensitively by the service; a conflicting email returns `409 Conflict`.
 - Tags are trimmed, blank tag values are rejected, and tags are stored as sets. Searches match an entire tag, without regard to case.
 - **PUT (`replace`)** requires the full editable state and replaces it.
-- **PATCH (`patch`)** changes only supplied fields. Omitted values and explicit JSON `null` values are both ignored, leaving the persisted field unchanged.
+- **PATCH (`patch`)** changes only supplied fields. Omitted values remain unchanged. Explicit JSON `null` for required details is rejected.
 - Blank required values return `400 Bad Request`. An unknown profile or listing returns `404 Not Found`; an unknown owner also returns `404 Not Found`.
 
 ---
@@ -141,7 +141,7 @@ Request and response DTOs live in `edu.sst.filmfestivalsubmissionportal.dto`. Co
 ### Status codes
 
 - `201` for successful creates.
-- `200` for successful reads and updates. Lists and searches with no matches return `[]`.
+- `200` for successful reads and updates. Collection routes return page response DTOs, including empty `content` when appropriate.
 - `400` for invalid input, including blank required values or a blank search tag.
 - `404` for a missing profile, listing, or owner.
 - `409` for a conflicting contact email.
@@ -180,10 +180,10 @@ curl "http://localhost:8080/api/listings/search?tag=FEATURE-FILM"
 # 4. Retrieve entries through their owner profile (replace 1 with the generated ID)
 curl http://localhost:8080/api/listings/by-owner/1
 
-# 5. Patch one field; explicit null values are ignored
+# 5. Patch one field
 curl -i -X PATCH http://localhost:8080/api/profiles/1 \
   -H "Content-Type: application/json" \
-  -d '{ "bio": "Indian filmmaker and screenwriter", "tags": null }'
+  -d '{ "bio": "Indian filmmaker and screenwriter" }'
 ```
 
 ---
@@ -211,13 +211,13 @@ npx.cmd --yes newman run .\postman_collection.json --reporters cli
 
 ## Verification Results
 
-Verified on **2026-12-24**:
+Verified on **2026-12-30**:
 
-- **Maven tests:** 4 tests passed, 0 failures, 0 errors, 0 skipped.
-- **Postman/Newman:** 8 requests passed, 11 assertions passed, 0 failed.
-- The live collection run confirmed create status codes, DTO response shapes, mixed-case tag searches, PATCH field preservation, generated owner IDs, and the unknown-owner `404`.
-
-The current Newman collection does not cover every error case in the API specification. Before submission, also verify duplicate email (`409`), invalid input (`400`), missing profile/listing (`404`), empty search results (`[]`), and record retrieval after restarting the application.
+- **Maven tests:** 9 tests passed, 0 failures, 0 errors, 0 skipped.
+- **Postman/Newman:** 13 requests passed, 13 assertions passed, 0 failed.
+- The suite includes profile CRUD and duplicate-email flows, listing CRUD and owner flows, pagination and tag search, validation and malformed JSON, missing/invalid resources, framework 405/415 responses, and a simulated unexpected-exception `500` response.
+- Live startup was verified on port `8080`; runtime probes confirmed paginated JSON responses, validation `400`, missing-owner `404`, and listing/profile creation.
+- If Docker is not available, so the test infrastructure uses the existing file-based H2 database. Node.js is available, but the application is REST API-only, so browser E2E is not applicable.
 
 ---
 
